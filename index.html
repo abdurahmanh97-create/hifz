@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hifz Daily Practice</title>
+<meta name="theme-color" content="#0f6b5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* layout: one narrow column with a tab bar, each tab a stack of cards */
+:root{--bg:#f4f7f6;--surface:#fff;--ink:#14231f;--muted:#566a63;--line:#d6e1dc;--accent:#0f6b5c;--on-accent:#fff;--soft:#e2f1ec;--warn:#a8480a;--display:'Amiri',Georgia,serif;--body:'Source Sans 3',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1614;--surface:#14201d;--ink:#e5efeb;--muted:#92a8a0;--line:#25372f;--accent:#4fc3a8;--on-accent:#06241d;--soft:#193029;--warn:#f0a35a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1614;--surface:#14201d;--ink:#e5efeb;--muted:#92a8a0;--line:#25372f;--accent:#4fc3a8;--on-accent:#06241d;--soft:#193029;--warn:#f0a35a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,.ay:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;flex-direction:column;gap:2px}
+.bism{font-family:var(--display);font-size:22px;color:var(--accent)}
+.top h1{font-size:30px;line-height:1.1}
+.date{color:var(--muted)}
+.save{font-size:13px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:12px 4px;min-height:48px;font-weight:600;color:var(--muted)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+</style>
+<main class="wrap">
+  <header class="top">
+    <div class="bism" lang="ar" dir="rtl">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+    <h1>Hifz Daily Practice</h1>
+    <div class="date" id="date"></div>
+    <div class="save" id="save"></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+  <div id="app" aria-live="polite"></div>
+</main>
+
+<style>
+#app{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:22px}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--soft);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hero .big{font-family:var(--display);font-size:46px;line-height:1;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.hero .lbl{color:var(--muted)}
+.banner{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px}
+.step{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.step:first-child{border-top:0;padding-top:0}
+.step-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.step-h h3{font-size:19px}
+.tag{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.tag.ok{color:var(--accent);font-weight:700}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:36px;padding:6px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+.chip{height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font-variant-numeric:tabular-nums;font-weight:600;padding:0}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.dots{display:flex;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line)}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+</style>
+
+<style>
+.check{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:54px}
+.check .box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:15px;line-height:1;color:var(--on-accent)}
+.check[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}
+.check[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent)}
+.check .t{flex:1;display:flex;flex-direction:column}
+.check .t small{color:var(--muted);font-size:13px}
+.check .when{font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;gap:8px}
+.due{border-color:var(--warn)}
+.due h3{color:var(--warn)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.item{display:flex;gap:8px;align-items:stretch}
+.item .check{flex:1}
+.item .x{flex:none;width:44px;border:1px solid var(--line);background:var(--surface);border-radius:12px;color:var(--muted)}
+.check.done-t .t span{text-decoration:line-through;color:var(--muted)}
+details.set summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.fields input,.fields select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px}
+.map{display:flex;flex-direction:column;gap:3px;overflow-x:auto}
+.mr{display:flex;align-items:center;gap:6px}
+.mr .jl{flex:none;width:44px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mr .cells{display:flex;gap:2px}
+.c{width:11px;height:11px;border-radius:2px;background:var(--line)}
+.c.m{background:var(--accent)}
+.c.t{background:var(--warn)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media (max-width:420px){.fields{grid-template-columns:1fr}}
+</style>
+
+<style>
+.rd-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rd-nav input{width:84px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;text-align:center}
+.rd-info{font-size:14px;color:var(--muted)}
+.page-text{font-family:var(--display);line-height:2.2;text-align:right;hyphens:none}
+.sh{font-family:var(--display);font-size:1.1em;text-align:center;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:4px 8px;margin:10px 0 6px}
+.bm{text-align:center;color:var(--accent);margin:4px 0}
+.ay{border-radius:6px;padding:0 2px}
+.ay.cov{filter:blur(8px);cursor:pointer}
+.ay.cov.open{filter:none}
+.item .lk{flex:none;min-width:76px;border:1px solid var(--line);background:var(--surface);border-radius:12px;color:var(--accent);font-weight:600;font-size:14px;padding:0 10px}
+.c{cursor:pointer}
+.mr .jl{background:none;border:0;padding:0;text-align:left;text-decoration:underline;cursor:pointer;color:var(--muted)}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.voice{display:flex;flex-direction:column;gap:10px}
+.voice h3{font-size:19px}
+.heard{margin:0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-family:var(--display);font-size:20px;color:var(--muted)}
+#vr-typed{width:100%;font-family:var(--display);font-size:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ay.good{background:var(--soft)}
+.ay.flag .w.bad{color:var(--warn);text-decoration:underline wavy}
+.ay.flag .w.miss{color:var(--warn);background:var(--soft);border-radius:4px}
+.report{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.report h3{font-size:20px}
+.issues{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.aw{font-family:var(--display);font-size:1.25em}
+.num{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.7em;border:1.5px solid var(--accent);color:var(--accent);border-radius:50%;font-size:.55em;margin:0 .35em;vertical-align:.25em;line-height:1}
+</style>
+
+<script>
+(function(){
+var TOTAL=604, KEY='hifz-v2', OLDKEY='hifz-v1';
+var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var TABS=[['todo','To-do'],['practice','Practice'],['mushaf','Mushaf'],['progress','Progress']];
+function dflt(){return {current:2,ppd:1,rest:5,memorized:[],days:{},lastWeekly:null,lastMonthly:null,todos:[],fs:30,lock:true,ver:0}}
+/* one-time: start from Al-Baqarah (page 2) when nothing is memorized yet */
+function migrate(){
+  if((S.ver||0)>=3)return false;
+  S.ver=3;
+  if(!S.memorized.length){S.current=2;var k=key(),d=S.days[k];if(d&&!d.done)delete S.days[k]}
+  return true}
+var S=dflt(), dbDoc=null, canSaveDb=false, status='Saved on this phone', settingsOpen=false, timer=null;
+var PG=null, QD=null, dataErr=false, view='todo', rp=null, cover=false, revealed={}, pending=null, chooserOpen=false, SST=null, jumped=false;
+function surahStart(s){
+  if(!PG)return 1;
+  if(!SST){SST={};PG.forEach(function(segs,i){segs.forEach(function(g){if(g[1]===1&&!SST[g[0]])SST[g[0]]=i+1})})}
+  return SST[s]||1}
+var notice=null;
+function remaining(d,rv){
+  var n=0,L=layout(d);
+  if(d.listen<3)n++;
+  if(!PG||d.read.length<L.n)n++;
+  if(!PG||d.recite.length<L.n)n++;
+  d.rev.forEach(function(x){if(!x)n++});
+  if(!d.night)n++;
+  if(rv.last5.length&&!d.last5)n++;
+  return n}
+function hasProgress(d){return d.done||d.listen>0||d.read.length>0||d.recite.length>0||d.rev.some(Boolean)||!!d.night}
+function requestSwitch(p){
+  var d=today();p=Math.max(1,Math.min(TOTAL,parseInt(p,10)||1));
+  if(S.lock&&p!==d.pages[0]){notice='The order is locked. Complete page '+d.pages[0]+' first, or set the page order to Free in the Progress tab settings.';render();return}
+  if(!d.done&&p===d.pages[0]){pending=null;go('practice');return}
+  if(!hasProgress(d)){doSwitch(p);return}
+  pending=p;go('practice')}
+function doSwitch(p){
+  var d=today();pending=null;jumped=false;
+  d.pages=[p,Math.min(TOTAL,p+S.ppd-1)];d.done=false;d.doneAt=null;d.listen=0;d.read=[];d.recite=[];d.rev=[null,null,null,null];d.night=null;
+  S.current=p;rp=p;cover=false;revealed={};view='practice';try{location.hash='practice'}catch(e){}save();window.scrollTo(0,0)}
+function chooser(d){
+  if(S.lock)return null;
+  var det=el('details',{'class':'card set'},el('summary',{},'Practice a different page or surah'));
+  det.open=chooserOpen;det.addEventListener('toggle',function(){chooserOpen=det.open});
+  if(!PG||!QD){det.append(el('p',{'class':'sub'},'Loading…'));return det}
+  var sel=el('select',{id:'pk-s'},QD.map(function(q){return el('option',{value:String(q[0])},q[0]+'. '+q[2])}));
+  sel.value=String(PG[Math.min(d.pages[0],TOTAL)-1][0][0]);
+  var inp=el('input',{id:'pk-p',type:'number',min:'1',max:String(TOTAL),value:String(Math.min(d.pages[0],TOTAL))});
+  sel.onchange=function(){inp.value=String(surahStart(+sel.value))};
+  det.append(el('div',{'class':'fields'},el('label',{'for':'pk-s'},'Surah',sel),el('label',{'for':'pk-p'},'Page',inp)),
+    el('p',{'class':'sub'},'Choosing a surah picks the page where it starts.'),
+    btn('Practice this page','primary',function(){requestSwitch(inp.value)}));
+  return det}
+
+function key(dt){dt=dt||new Date();return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+function ms(k){var p=k.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
+function since(k){return Math.round((ms(key())-ms(k))/864e5)}
+function el(t,a){var e=document.createElement(t);a=a||{};for(var k in a){if(a[k]!=null)e.setAttribute(k,a[k])}
+  for(var i=2;i<arguments.length;i++){var c=arguments[i];if(Array.isArray(c)){c.forEach(function(x){if(x!=null&&x!==false)e.append(x)})}else if(c!=null&&c!==false)e.append(c)}return e}
+function btn(label,cls,fn,attrs){var a=Object.assign({type:'button','class':'btn '+(cls||'')},attrs||{});var b=el('button',a,label);b.onclick=fn;return b}
+function tm(ts){return new Date(ts).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
+function ranges(arr){arr=Array.from(new Set(arr)).sort(function(a,b){return a-b});var out=[],i=0;
+  while(i<arr.length){var j=i;while(j+1<arr.length&&arr[j+1]===arr[j]+1)j++;out.push(i===j?String(arr[i]):arr[i]+'–'+arr[j]);i=j+1}return out.join(', ')}
+function span(a,b){var r=[];for(var p=a;p<=b;p++)r.push(p);return r}
+function ar(n){return String(n).replace(/\d/g,function(c){return '٠١٢٣٤٥٦٧٨٩'[+c]})}
+function sname(s){return QD?QD[s-1][2]:'Surah '+s}
+
+function today(){
+  var k=key(),d=S.days[k];
+  if(!d){var a=Math.min(S.current,TOTAL);d={listen:0,read:[],recite:[],rev:[null,null,null,null],night:null,last5:null,done:false,pages:[a,Math.min(TOTAL,a+S.ppd-1)]};S.days[k]=d}
+  return d}
+function layout(d){
+  var segs=[],n=0;if(!PG)return {segs:segs,n:0};
+  for(var p=d.pages[0];p<=d.pages[1];p++){PG[p-1].forEach(function(g){segs.push({s:g[0],a1:g[1],a2:g[2],i0:n});n+=g[2]-g[1]+1})}
+  return {segs:segs,n:n}}
+function active(d){return !!d&&(d.listen>0||d.read.length>0||d.recite.length>0||d.rev.some(Boolean)||!!d.night||!!d.last5||d.done)}
+function streak(){var c=0,dt=new Date();if(!active(S.days[key(dt)]))dt.setDate(dt.getDate()-1);
+  while(active(S.days[key(dt)])){c++;dt.setDate(dt.getDate()-1)}return c}
+function prune(){var ks=Object.keys(S.days).sort();while(ks.length>120){delete S.days[ks.shift()]}}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  render();
+  clearTimeout(timer);timer=setTimeout(pushDb,700)}
+function pushDb(){
+  if(!dbDoc||!canSaveDb)return;prune();
+  dbDoc.set(JSON.parse(JSON.stringify(S))).then(function(){status='Saved to your account';showStatus()},
+    function(){status='Could not save to your account. Saved on this device.';showStatus()})}
+function showStatus(){document.getElementById('save').textContent=status}
+
+function finish(d){
+  d.done=true;d.doneAt=Date.now();
+  span(d.pages[0],d.pages[1]).forEach(function(p){if(S.memorized.indexOf(p)<0)S.memorized.push(p)});
+  S.current=d.pages[1]+1;save()}
+function reopen(d){
+  d.done=false;S.memorized=S.memorized.filter(function(p){return p<d.pages[0]||p>d.pages[1]});
+  S.current=d.pages[0];save()}
+function go(v){notice=null;view=v;try{location.hash=v}catch(e){}render();window.scrollTo(0,0)}
+function openMushaf(page,cov){rp=Math.max(1,Math.min(TOTAL,page));cover=!!cov;revealed={};go('mushaf')}
+function pageLabel(d){return d.pages[0]===d.pages[1]?'Page '+d.pages[0]:'Pages '+d.pages[0]+'–'+d.pages[1]}
+function listenLink(p,cls){return el('a',{'class':'btn '+(cls||''),href:'https://quran.com/page/'+p,target:'_blank',rel:'noopener'},'Listen to page '+p)}
+
+function checkBtn(label,sub,on,ts,fn,extra){
+  var b=el('button',{type:'button','class':'check'+(extra||''),'aria-pressed':on?'true':'false'},
+    el('span',{'class':'box','aria-hidden':'true'},on?'✓':''),
+    el('span',{'class':'t'},el('span',{},label),sub?el('small',{},sub):null),
+    on&&ts?el('span',{'class':'when'},tm(ts)):null);
+  b.onclick=fn;return b}
+
+function chipGroups(d,field,lay){
+  var wrap=el('div',{role:'group','aria-label':field==='read'?'Ayahs read 10 times':'Ayahs recited 10 times'});
+  lay.segs.forEach(function(sg){
+    wrap.append(el('div',{'class':'seg'},sname(sg.s)+' '+sg.a1+(sg.a2>sg.a1?'–'+sg.a2:'')));
+    var g=el('div',{'class':'chips'});
+    for(var a=sg.a1;a<=sg.a2;a++){(function(a){
+      var idx=sg.i0+(a-sg.a1)+1,on=d[field].indexOf(idx)>=0;
+      var c=el('button',{type:'button','class':'chip','aria-pressed':on?'true':'false','aria-label':sname(sg.s)+' ayah '+a},String(a));
+      c.onclick=function(){var arr=d[field],x=arr.indexOf(idx);if(x>=0)arr.splice(x,1);else arr.push(idx);save()};
+      g.append(c)})(a)}
+    wrap.append(g)});
+  return wrap}
+
+/* ---------- views ---------- */
+function statsRow(){
+  return el('div',{'class':'stats'},
+    el('div',{'class':'stat'},el('b',{},String(streak())),el('span',{},'day streak')),
+    el('div',{'class':'stat'},el('b',{},String(S.memorized.length)),el('span',{},'pages memorized')),
+    el('div',{'class':'stat'},el('b',{},(S.memorized.length/TOTAL*100).toFixed(1)+'%'),el('span',{},'of the Quran')))}
+
+function revisionData(d){
+  var wk=[];Object.keys(S.days).forEach(function(k){var x=S.days[k];if(x.done&&since(k)<=6&&k!==key())wk=wk.concat(span(x.pages[0],x.pages[1]))});
+  var isRest=new Date().getDay()===S.rest;
+  var wDue=wk.length>0&&(isRest||!S.lastWeekly||since(S.lastWeekly)>=7);
+  var mDue=S.memorized.length>=5&&(!S.lastMonthly||since(S.lastMonthly)>=30);
+  var last5=S.memorized.filter(function(p){return p<d.pages[0]||p>d.pages[1]}).sort(function(a,b){return a-b}).slice(-5);
+  return {wk:wk,wDue:wDue||S.lastWeekly===key(),mDue:mDue||S.lastMonthly===key(),last5:last5,isRest:isRest}}
+
+function viewTodo(app,d){
+  var rv=revisionData(d),lay=layout(d),pg=pageLabel(d),finished=S.current>TOTAL&&!d.done;
+  var tasks=[];
+  var newPage=!finished&&!(rv.isRest&&!d.done);
+  if(newPage){
+    tasks.push({label:'Listen to '+pg.toLowerCase()+' 3 times',sub:d.listen+' of 3. Tap to count one.',on:d.listen>=3,fn:function(){d.listen=d.listen>=3?0:d.listen+1;save()},lk:'Mushaf',lf:function(){openMushaf(d.pages[0])}});
+    tasks.push({label:'Read every ayah 10 times',sub:PG?d.read.length+' of '+lay.n+' ayahs':'Loading',on:PG&&d.read.length>=lay.n,fn:function(){go('practice')},lk:'Mushaf',lf:function(){openMushaf(d.pages[0])}});
+    tasks.push({label:'Recite every ayah 10 times from memory',sub:PG?d.recite.length+' of '+lay.n+' ayahs':'Loading',on:PG&&d.recite.length>=lay.n,fn:function(){go('practice')},lk:'Test',lf:function(){openMushaf(d.pages[0],true)}});
+  }
+  if(S.current<=TOTAL||d.done){
+    for(var i=0;i<4;i++){(function(i){tasks.push({label:'Revise '+pg.toLowerCase()+', sitting '+(i+1),on:!!d.rev[i],ts:d.rev[i],fn:function(){d.rev[i]=d.rev[i]?null:Date.now();save()},lk:'Mushaf',lf:function(){openMushaf(d.pages[0])}})})(i)}
+    tasks.push({label:'Recite '+pg.toLowerCase()+' once without looking',sub:'Before sleep',on:!!d.night,ts:d.night,fn:function(){d.night=d.night?null:Date.now();save()},lk:'Test',lf:function(){openMushaf(d.pages[0],true)}});
+  }
+  if(rv.last5.length)tasks.push({label:'Recite your last '+rv.last5.length+' pages',sub:'Pages '+ranges(rv.last5),on:!!d.last5,ts:d.last5,fn:function(){d.last5=d.last5?null:Date.now();save()},lk:'Test',lf:function(){openMushaf(rv.last5[0],true)}});
+  if(newPage){
+    var rem=remaining(d,rv);
+    tasks.push({label:'Complete '+pg.toLowerCase()+' and unlock the next page',sub:d.done?(S.current>TOTAL?'Done. You have finished the mushaf.':'Done. Page '+S.current+' opens tomorrow.'):(rem>0?rem+' item'+(rem===1?'':'s')+' above still to tick.':'Everything is ticked. Tap to complete.'),
+      on:d.done,ts:d.doneAt,fn:function(){if(d.done)return;var r=remaining(d,rv);if(r===0)finish(d);else{notice='Tick every item first: '+r+' left. The next page unlocks when today’s checklist is done.';render()}},lk:'Practice',lf:function(){go('practice')}});
+  }
+  if(rv.wDue)tasks.push({label:'Weekly review',sub:rv.wk.length?'Pages '+ranges(rv.wk):'Recite this week’s pages',on:S.lastWeekly===key(),fn:function(){S.lastWeekly=S.lastWeekly===key()?null:key();save()},lk:rv.wk.length?'Test':null,lf:function(){openMushaf(Math.min.apply(null,rv.wk),true)}});
+  if(rv.mDue)tasks.push({label:'Monthly review',sub:'Pages '+ranges(S.memorized),on:S.lastMonthly===key(),fn:function(){S.lastMonthly=S.lastMonthly===key()?null:key();save()},lk:'Test',lf:function(){openMushaf(Math.min.apply(null,S.memorized),true)}});
+  var custom=S.todos,done=tasks.filter(function(t){return t.on}).length,total=tasks.length;
+  var cd=custom.filter(function(t){return t.done}).length;
+
+  app.append(statsRow());
+  var c1=el('section',{'class':'card','aria-labelledby':'h-today'},el('h2',{id:'h-today'},'Today’s to-do list'),
+    el('div',{'class':'bar',role:'progressbar','aria-valuemin':'0','aria-valuemax':String(total),'aria-valuenow':String(done)},el('i',{style:'width:'+(total?done/total*100:0)+'%'})),
+    el('p',{'class':'sub'},done+' of '+total+' done'+(rv.isRest?'. '+DAYS[S.rest]+' is your rest day: revision only.':'')+(finished?'. You have reached the end of the mushaf.':'')));
+  var list=el('div',{'class':'list'});
+  tasks.forEach(function(t){var ck=checkBtn(t.label,t.sub,t.on,t.ts,t.fn);
+    if(t.lk){var lb=el('button',{type:'button','class':'lk','aria-label':t.lk+': '+t.label},t.lk);lb.onclick=t.lf;list.append(el('div',{'class':'item'},ck,lb))}else list.append(ck)});
+  c1.append(list);app.append(c1);
+
+  var c2=el('section',{'class':'card','aria-labelledby':'h-my'},el('h2',{id:'h-my'},'My tasks'),
+    el('p',{'class':'sub'},custom.length?cd+' of '+custom.length+' done. These stay until you delete them.':'Add anything else you want to remember, like a teacher visit or a page to fix.'));
+  var inp=el('input',{id:'new-task',type:'text',placeholder:'Add a task',maxlength:'120','aria-label':'New task'});
+  function add(){var v=inp.value.trim();if(!v)return;S.todos.push({id:Date.now(),text:v,done:false});save();var n=document.getElementById('new-task');if(n)n.focus()}
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
+  c2.append(el('div',{'class':'add'},inp,btn('Add','primary',add)));
+  var cl=el('div',{'class':'list'});
+  custom.forEach(function(t){
+    var ck=checkBtn(t.text,null,t.done,t.doneAt,function(){t.done=!t.done;t.doneAt=t.done?Date.now():null;save()},t.done?' done-t':'');
+    var x=el('button',{type:'button','class':'x','aria-label':'Delete '+t.text},'×');
+    x.onclick=function(){S.todos=S.todos.filter(function(y){return y.id!==t.id});save()};
+    cl.append(el('div',{'class':'item'},ck,x))});
+  c2.append(cl);
+  if(cd)c2.append(btn('Clear completed','small',function(){S.todos=S.todos.filter(function(t){return !t.done});save()}));
+  app.append(c2);
+}
+
+function viewPractice(app,d){
+  var rv=revisionData(d),lay=layout(d),pg=pageLabel(d),finished=S.current>TOTAL&&!d.done;
+  if(pending!=null){
+    app.append(el('section',{'class':'card due','role':'alert'},el('h3',{},'Switch to page '+pending+'?'),
+      el('p',{'class':'sub'},'Your progress on '+pg.toLowerCase()+' today will be cleared. Pages you already finished stay memorized.'),
+      el('div',{'class':'row'},btn('Switch to page '+pending,'primary',function(){doSwitch(pending)}),btn('Keep '+pg.toLowerCase(),'',function(){pending=null;render()}))))}
+  var newCard=el('section',{'class':'card','aria-labelledby':'h-new'});
+  newCard.append(el('div',{'class':'hero'},el('h2',{id:'h-new'},d.done?'Learned today':'New page today'),
+    el('span',{'class':'big'},finished?'—':pg),el('span',{'class':'lbl'},'Madani mushaf')));
+  if(PG&&!finished){var nm=[];lay.segs.forEach(function(g){var t=sname(g.s)+' '+g.a1+(g.a2>g.a1?'–'+g.a2:'');if(nm.indexOf(t)<0)nm.push(t)});newCard.append(el('p',{'class':'sub'},nm.join(', ')))}
+  newCard.append(el('div',{'class':'row'},btn('Open in mushaf','small',function(){rp=d.pages[0];revealed={};go('mushaf')}),listenLink(d.pages[0],'small')));
+  if(finished){
+    newCard.append(el('div',{'class':'banner'},'You have reached the end of the mushaf. Keep revising so it stays firm.'));
+  }else if(d.done){
+    newCard.append(el('div',{'class':'banner'},'Completed at '+tm(d.doneAt)+'. '+(S.current>TOTAL?'You have finished the mushaf.':'Page '+S.current+' opens tomorrow.')),
+      btn('Undo, I am not finished','small',function(){reopen(d)}));
+  }else if(!PG){
+    newCard.append(el('p',{'class':'sub'},dataErr?'The mushaf data did not load. Reload the page.':'Loading the mushaf data…'));
+  }else{
+    var ready=d.read.length>=lay.n&&d.recite.length>=lay.n&&d.listen>=2;
+    var steps=el('div',{'class':'list'});
+    steps.append(el('div',{'class':'step'},
+      el('div',{'class':'step-h'},el('h3',{},'1. Listen'),el('span',{'class':'tag'+(d.listen>=3?' ok':'')},d.listen+' of 3')),
+      el('p',{'class':'sub'},'Hear the full page 3 times while following the mushaf. Use the same reciter every time.'),
+      el('div',{'class':'row'},btn('I listened once','primary',function(){d.listen=Math.min(5,d.listen+1);save()}),
+        btn('Remove one','small',function(){d.listen=Math.max(0,d.listen-1);save()}),
+        el('span',{'class':'dots','aria-hidden':'true'},[0,1,2].map(function(i){return el('span',{'class':'dot'+(d.listen>i?' on':'')})})))));
+    steps.append(el('div',{'class':'step'},
+      el('div',{'class':'step-h'},el('h3',{},'2. Read from the mushaf'),el('span',{'class':'tag'+(d.read.length>=lay.n?' ok':'')},d.read.length+' of '+lay.n)),
+      el('p',{'class':'sub'},'Read each ayah 10 times, then tap its number.'),btn('Open this page in the mushaf','small',function(){openMushaf(d.pages[0])}),chipGroups(d,'read',lay)));
+    steps.append(el('div',{'class':'step'},
+      el('div',{'class':'step-h'},el('h3',{},'3. Recite from memory'),el('span',{'class':'tag'+(d.recite.length>=lay.n?' ok':'')},d.recite.length+' of '+lay.n)),
+      el('p',{'class':'sub'},'Recite each ayah 10 times without looking, then tap its number.'),btn('Test myself with the text covered','small',function(){openMushaf(d.pages[0],true)}),chipGroups(d,'recite',lay)));
+    newCard.append(steps);
+    newCard.append(el('p',{'class':'sub'},'Then tick the revision sittings and the bedtime recitation below. The next page unlocks when everything is ticked.'));
+  }
+  if(rv.isRest&&!d.done&&!finished){
+    newCard.style.border='0';newCard.style.padding='8px 0 0';
+    app.append(el('section',{'class':'card'},el('h2',{},'Rest day'),el('p',{'class':'sub'},DAYS[S.rest]+' is your rest day: revision only, no new page.'),
+      el('details',{'class':'set'},el('summary',{},'Practice the new page anyway'),newCard)));
+  }else app.append(newCard);
+  var chs=chooser(d);if(chs)app.append(chs);
+
+  var rev=el('section',{'class':'card','aria-labelledby':'h-rev'},el('h2',{id:'h-rev'},'Revision today'),
+    el('p',{'class':'sub'},'Visit whenever you like. Each tap saves the time.'));
+  var list=el('div',{'class':'list'});
+  if(S.current<=TOTAL||d.done){
+    for(var i=0;i<4;i++){(function(i){list.append(checkBtn('Revise '+pg.toLowerCase()+', sitting '+(i+1),null,!!d.rev[i],d.rev[i],function(){d.rev[i]=d.rev[i]?null:Date.now();save()}))})(i)}
+    list.append(checkBtn('Recite '+pg.toLowerCase()+' once without looking','Before sleep',!!d.night,d.night,function(){d.night=d.night?null:Date.now();save()}));
+  }
+  if(rv.last5.length)list.append(checkBtn('Recite your last '+rv.last5.length+' pages','Pages '+ranges(rv.last5),!!d.last5,d.last5,function(){d.last5=d.last5?null:Date.now();save()}));
+  rev.append(list);
+  if(!finished&&!(rv.isRest&&!d.done)){
+    var rem=remaining(d,rv);
+    var cb=btn(d.done?'Page completed':'Complete '+pg.toLowerCase()+' and unlock the next page','primary',function(){finish(d)});
+    cb.disabled=d.done||rem>0;
+    rev.append(cb,el('p',{'class':'sub'},d.done?(S.current>TOTAL?'You have finished the mushaf.':'Page '+S.current+' opens tomorrow.'):(rem>0?rem+' item'+(rem===1?'':'s')+' left to tick: listening, reading, reciting, the four sittings, bedtime'+(rv.last5.length?' and the last pages':'')+'.':'Everything is ticked.')))}
+  app.append(rev);
+  if(rv.wDue&&S.lastWeekly!==key())app.append(reviewCard('Weekly review','Recite this week’s pages without looking: '+ranges(rv.wk)+'.',S.lastWeekly,function(){S.lastWeekly=key();save()}));
+  if(rv.mDue&&S.lastMonthly!==key())app.append(reviewCard('Monthly review','Recite everything you have memorized, oldest first: pages '+ranges(S.memorized)+'.',S.lastMonthly,function(){S.lastMonthly=key();save()}));
+}
+
+function reviewCard(title,text,last,fn){
+  return el('section',{'class':'card due'},el('h3',{},title+' is due'),el('p',{'class':'sub'},text),
+    el('div',{'class':'row'},btn('Mark review done','primary',fn),last?el('span',{'class':'sub'},'Last done '+since(last)+' days ago'):null))}
+
+/* ---------- voice recitation check ---------- */
+var vr={finals:'',partial:'',typed:'',res:null,err:null,done:false,listening:false,was:false}, dictState=(window.SpeechRecognition||window.webkitSpeechRecognition)?'ok':'none', vTimer=null;
+function vSched(){if(vTimer)return;vTimer=setTimeout(function(){vTimer=null;render()},250)}
+function nA(w){
+  return w.replace(/ـ/g,'').replace(/ٰ/g,'ا')
+    .replace(/[ً-ٟۖ-ۭ࣓-ࣿ]/g,'')
+    .replace(/[ٱأإآ]/g,'ا')
+    .replace(/ى/g,'ي').replace(/ی/g,'ي').replace(/ک/g,'ك')
+    .replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'')
+    .replace(/[^ء-ي]/g,'')}
+function lk2(w){return nA(w).replace(/ا/g,'')}
+function lev(a,b){var m=a.length,n=b.length,p=[],i,j;if(!m)return n;if(!n)return m;
+  for(j=0;j<=n;j++)p[j]=j;
+  for(i=1;i<=m;i++){var prev=p[0];p[0]=i;for(j=1;j<=n;j++){var t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}
+  return p[n]}
+function sim(a,b){if(a===b)return 2;var l=Math.max(a.length,b.length),al=l<=3?0:(l<=6?1:2);return lev(a,b)<=al?1:-1}
+function expectedWords(page){
+  var E=[];PG[page-1].forEach(function(g){for(var a=g[1];a<=g[2];a++){QD[g[0]-1][3][a-1].split(' ').forEach(function(t,ti){var k=lk2(t);if(k)E.push({s:g[0],a:a,ti:ti,t:t,k:k})})}});
+  return E}
+function spokenWords(text){return text.split(/\s+/).map(function(t){return {t:t,k:lk2(t)}}).filter(function(x){return x.k})}
+function analyze(page,text){
+  var E=expectedWords(page),T=spokenWords(text),n=E.length,m=T.length,W=m+1,i,j;
+  var res={page:page,by:{},tok:{},issues:[],words:0,ok:0,atts:0,clean:0};
+  for(i=0;i<n;i++){var w0=E[i],id0=w0.s+':'+w0.a,o0=res.by[id0]||(res.by[id0]={s:w0.s,a:w0.a,total:0,ok:0,att:false});o0.total++;(res.tok[id0]=res.tok[id0]||{})[w0.ti]='none'}
+  if(!m||!n)return res;
+  var dp=new Float32Array((n+1)*W),bt=new Uint8Array((n+1)*W);
+  for(j=1;j<=m;j++){dp[j]=dp[j-1]-0.5;bt[j]=3}
+  for(i=1;i<=n;i++)for(j=1;j<=m;j++){
+    var d1=dp[(i-1)*W+j-1]+sim(E[i-1].k,T[j-1].k),u=dp[(i-1)*W+j]-1,l=dp[i*W+j-1]-0.5,best=d1,op=1;
+    if(u>best){best=u;op=2}
+    if(l>best){best=l;op=3}
+    dp[i*W+j]=best;bt[i*W+j]=op}
+  var bi=0,bv=-1e9;for(i=0;i<=n;i++){if(dp[i*W+m]>bv){bv=dp[i*W+m];bi=i}}
+  var st=new Array(n),said=new Array(n);i=bi;j=m;
+  while(j>0){
+    var o=(i===0)?3:bt[i*W+j];
+    if(o===1){st[i-1]=sim(E[i-1].k,T[j-1].k)>0?'ok':'wrong';said[i-1]=T[j-1].t;i--;j--}
+    else if(o===2){st[i-1]='miss';i--}
+    else j--}
+  for(i=0;i<n;i++){var w=E[i],id=w.s+':'+w.a,ay=res.by[id],x=st[i]||'none';
+    res.tok[id][w.ti]=x;if(x==='ok')ay.ok++;if(x!=='none')ay.att=true}
+  Object.keys(res.by).forEach(function(id){var ay=res.by[id];if(ay.att){res.atts++;res.words+=ay.total;res.ok+=ay.ok;if(ay.ok===ay.total)res.clean++}});
+  for(i=0;i<n;i++){var w2=E[i],a2=res.by[w2.s+':'+w2.a],x2=st[i]||'none';
+    if(a2.att&&x2!=='ok')res.issues.push({s:w2.s,a:w2.a,t:w2.t,st:x2,said:said[i]})}
+  return res}
+function vrRun(fin){
+  var text=(vr.finals+' '+vr.partial).trim();
+  vr.res=text?analyze(rp,text):null;
+  if(fin&&vr.res)vr.done=true}
+function vrReset(){vr.finals='';vr.partial='';vr.typed='';vr.res=null;vr.done=false;vr.err=null;revealed={}}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, wantListen=false, vBase='', vStopT=null;
+function finishVoice(){
+  clearTimeout(vStopT);
+  wantListen=false;vr.listening=false;vr.was=false;vr.partial='';
+  if(vr.finals)vrRun(true);
+  render()}
+function beginRec(){
+  var sess='';
+  rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onresult=function(ev){
+    var parts=[],interim='',i;
+    for(i=0;i<ev.results.length;i++){var r=ev.results[i],t=((r[0]&&r[0].transcript)||'').trim();if(!t)continue;if(r.isFinal)parts.push(t);else interim=t}
+    var acc='';parts.forEach(function(t){acc=(acc&&t.indexOf(acc)===0)?t:(acc?acc+' '+t:t)});
+    sess=acc;vr.finals=(vBase+' '+sess).trim();vr.partial=interim;vrRun(false);vSched()};
+  rec.onerror=function(e){
+    var c=e&&e.error;
+    if(c==='no-speech'||c==='aborted')return;
+    wantListen=false;
+    if(c==='not-allowed'||c==='service-not-allowed')vr.err='Microphone access is blocked. Allow the microphone for this app in Chrome site settings, then try again.';
+    else if(c==='network')vr.err='Voice recognition needs an internet connection. Check your connection and try again.';
+    else if(c==='language-not-supported')vr.err='Arabic voice recognition is not available on this phone. Use the box below with your keyboard microphone.';
+    else if(c==='audio-capture')vr.err='No microphone was found.';
+    else vr.err='Voice could not start. Try again, or use the box below.'};
+  rec.onend=function(){
+    vBase=vr.finals;
+    if(wantListen){setTimeout(function(){if(wantListen)try{beginRec()}catch(e){finishVoice()}},150)}
+    else finishVoice()};
+  rec.start()}
+function startVoice(){
+  if(!SR)return;
+  vr.finals='';vr.partial='';vr.res=null;vr.done=false;vr.err=null;revealed={};vBase='';
+  wantListen=true;vr.listening=true;vr.was=true;
+  try{beginRec()}catch(e){wantListen=false;vr.listening=false;vr.err='Voice could not start. Try again, or use the box below.'}
+  render()}
+function stopVoice(){
+  wantListen=false;
+  try{if(rec)rec.stop()}catch(e){}
+  clearTimeout(vStopT);vStopT=setTimeout(finishVoice,1500);
+  render()}
+function voiceTop(){
+  var box=el('div',{'class':'voice'},el('h3',{},'Recite to uncover'),
+    el('p',{'class':'sub'},'Recite the covered ayahs. An ayah uncovers when every word matches. When you finish, you see which words to look at again. It checks words only, not vowels or tajweed.'));
+  var row=el('div',{'class':'row'});
+  if(dictState==='ok'){
+    if(vr.listening)row.append(btn('Stop and check','primary',stopVoice),el('span',{'class':'tag ok'},'Listening…'));
+    else row.append(btn('Recite by voice','primary',startVoice))}
+  box.append(row);
+  if(dictState==='none')box.append(el('p',{'class':'sub'},'Voice recognition is not available in this browser. Use Chrome on Android, or the box below with your keyboard microphone.'));
+  if(vr.err)box.append(el('p',{'class':'sub',role:'alert'},vr.err));
+  if(vr.listening&&(vr.finals||vr.partial))box.append(el('p',{'class':'heard',lang:'ar',dir:'rtl'},(vr.finals+' '+vr.partial).trim()));
+  return box}
+function voiceBottom(vres){
+  var box=el('div',{'class':'voice'});
+  var ta=el('textarea',{id:'vr-typed',lang:'ar',dir:'rtl',rows:'3',placeholder:'اكتب أو انطق تلاوتك هنا'});
+  ta.value=vr.typed;ta.oninput=function(){vr.typed=ta.value};
+  box.append(el('label',{'for':'vr-typed','class':'sub'},'Or type, or dictate with your keyboard’s microphone, in Arabic'),ta,
+    btn('Check what I typed','',function(){vr.finals='';vr.partial='';vr.res=vr.typed.trim()?analyze(rp,vr.typed):null;vr.done=!!vr.res;vr.err=null;render()}));
+  if(vres&&vr.done){
+    var rep=el('div',{'class':'report',role:'region','aria-label':'Recitation result'});
+    if(!vres.atts)rep.append(el('p',{style:'margin:0'},'No words matched this page. Check that you are on the right page and try again.'));
+    else{
+      rep.append(el('h3',{},vres.clean+' of '+vres.atts+' ayahs correct'),el('p',{'class':'sub'},vres.ok+' of '+vres.words+' words matched.'));
+      if(!vres.issues.length)rep.append(el('p',{style:'margin:0'},'No mistakes found. Try again a little faster.'));
+      else{
+        rep.append(el('p',{style:'margin:0'},'Look again at these words. They are marked in the text above. Read them from the mushaf 10 times, then recite again.'));
+        var groups={},order=[];vres.issues.forEach(function(x){var id=x.s+':'+x.a;if(!groups[id]){groups[id]=[];order.push(id)}groups[id].push(x)});
+        var ul=el('ul',{'class':'issues'});
+        order.forEach(function(id){var xs=groups[id],head=sname(xs[0].s)+' ayah '+xs[0].a+': ';
+          var li=el('li',{},head);
+          xs.forEach(function(x,k){
+            li.append(el('span',{'class':'aw',lang:'ar',dir:'rtl'},x.t));
+            if(x.st==='wrong')li.append(' (you said ',el('span',{'class':'aw',lang:'ar',dir:'rtl'},x.said),')');
+            else if(x.st==='miss')li.append(' (skipped)');
+            else li.append(' (not reached)');
+            if(k<xs.length-1)li.append(', ')});
+          ul.append(li)});
+        rep.append(ul)}}
+    rep.append(el('p',{'class':'sub'},'The microphone can mishear words, so a flagged word is not always a mistake.'),
+      btn('Try again','small',function(){vrReset();render()}));
+    box.append(rep)}
+  return box}
+
+function viewMushaf(app,d){
+  if(rp==null)rp=Math.min(d.pages[0],TOTAL);
+  var card=el('section',{'class':'card','aria-labelledby':'h-mush'},el('h2',{id:'h-mush'},'Mushaf'));
+  var inp=el('input',{id:'rp',type:'number',min:'1',max:String(TOTAL),value:String(rp),'aria-label':'Page number'});
+  inp.onchange=function(){rp=Math.max(1,Math.min(TOTAL,parseInt(inp.value,10)||1));jumped=true;revealed={};render()};
+  var segs=PG?PG[rp-1]:[];
+  var info=segs.map(function(g){return sname(g[0])+' '+g[1]+(g[2]>g[1]?'–'+g[2]:'')}).join(', ');
+  var ssel=null;
+  if(PG&&QD){ssel=el('select',{id:'rs','aria-label':'Surah',style:'min-height:44px;max-width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px'},QD.map(function(q){return el('option',{value:String(q[0])},q[0]+'. '+q[2])}));
+    ssel.value=String(PG[rp-1][0][0]);ssel.onchange=function(){rp=surahStart(+ssel.value);jumped=true;revealed={};render()}}
+  card.append(el('div',{'class':'rd-nav'},ssel));
+  card.append(el('div',{'class':'rd-nav'},
+    btn('‹ Previous','small',function(){rp=Math.max(1,rp-1);revealed={};render()}),inp,
+    btn('Next ›','small',function(){rp=Math.min(TOTAL,rp+1);revealed={};render()}),
+    btn('Today’s page','small',function(){rp=d.pages[0];jumped=false;revealed={};render()})));
+  var isToday=PG&&rp>=d.pages[0]&&rp<=d.pages[1]&&!d.done,lay=layout(d);
+  var st=S.memorized.indexOf(rp)>=0?' Memorized.':(isToday?' Today’s page: read '+d.read.length+' of '+lay.n+', recited '+d.recite.length+' of '+lay.n+'.':' Today’s practice page is '+d.pages[0]+'.');
+  card.append(el('div',{'class':'rd-info'},'Page '+rp+' of '+TOTAL+(info?'. '+info:'')+'.'+st));
+  card.append(el('div',{'class':'links'},btn(isToday?'Mark ayahs in practice':(S.lock?'Go to practice':'Practice this page'),'small',function(){if(isToday||S.lock)go('practice');else requestSwitch(rp)}),btn('To-do list','small',function(){go('todo')}),btn('Progress map','small',function(){go('progress')})));
+  card.append(el('div',{'class':'row'},
+    el('button',{type:'button','class':'btn small','aria-pressed':cover?'true':'false'},cover?'Show text':'Cover text to test myself'),
+    btn('A−','small',function(){S.fs=Math.max(22,S.fs-2);save()},{'aria-label':'Smaller text'}),
+    btn('A+','small',function(){S.fs=Math.min(48,S.fs+2);save()},{'aria-label':'Larger text'}),
+    listenLink(rp,'small')));
+  card.lastChild.firstChild.onclick=function(){cover=!cover;revealed={};render()};
+  if(!PG||!QD){card.append(el('p',{'class':'sub'},dataErr?'The mushaf data did not load. Reload the page.':'Loading the mushaf…'));app.append(card);return}
+  var vres=(cover&&vr.res&&vr.res.page===rp)?vr.res:null;
+  if(cover){card.append(voiceTop());card.append(el('p',{'class':'sub'},'You can also tap an ayah to uncover it, then tap again to cover it.'))}
+  var box=el('div',{'class':'page-text',lang:'ar',dir:'rtl',style:'font-size:'+S.fs+'px'});
+  var bismillah='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+  segs.forEach(function(g){
+    var s=g[0];
+    if(g[1]===1){box.append(el('div',{'class':'sh'},'سُورَةُ '+QD[s-1][1]));
+      if(s!==1&&s!==9)box.append(el('div',{'class':'bm'},QD[1-1][3][0]))}
+    var p=el('p',{style:'margin:0'});
+    for(var a=g[1];a<=g[2];a++){(function(a){
+      var id=s+':'+a,open=!!revealed[id],ay=vres&&vres.by[id],okA=!!(ay&&ay.att&&ay.ok===ay.total),flag=!!(ay&&ay.att&&!okA&&vr.done),sp;
+      if(cover&&flag){
+        sp=el('span',{'class':'ay flag'});
+        QD[s-1][3][a-1].split(' ').forEach(function(t,ti){var x=vres.tok[id][ti];sp.append(el('span',{'class':x==='wrong'?'w bad':(x==='miss'||x==='none')?'w miss':'w'},t),' ')})
+      }else{
+        var cv=cover&&!okA;
+        sp=el('span',{'class':'ay'+(cv?' cov'+(open?' open':''):'')+(okA&&cover?' good':''),tabindex:cv?'0':null,role:cv?'button':null,'aria-label':cv?'Ayah '+a+(open?', uncovered':', covered'):null},QD[s-1][3][a-1]);
+        if(cv){var tg=function(){revealed[id]=!revealed[id];render()};sp.onclick=tg;sp.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}}
+      }
+      p.append(sp,el('span',{'class':'num','aria-hidden':'true'},ar(a)),' ')})(a)}
+    box.append(p)});
+  card.append(box);
+  if(cover)card.append(voiceBottom(vres));
+  card.append(el('p',{'class':'sub'},'Text follows the Madani mushaf page breaks. Line breaks differ from the printed page. Uthmani text from quran-json (CC BY 4.0, source: The Noble Qur’an Encyclopedia). Page data from quran-meta.'));
+  app.append(card);
+}
+
+function exportData(){
+  var blob=new Blob([JSON.stringify(S)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download='hifz-backup-'+key()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)}
+function importData(file){
+  var r=new FileReader();
+  r.onload=function(){try{var o=JSON.parse(r.result);if(!o||typeof o!=='object'||!Array.isArray(o.memorized))throw new Error('bad');S=Object.assign(dflt(),o);migrate();notice='Backup restored.';save()}catch(e){notice='That file is not a Hifz backup.';render()}};
+  r.readAsText(file)}
+function viewProgress(app,d){
+  app.append(statsRow());
+  var map=el('div',{'class':'map',role:'img','aria-label':S.memorized.length+' of 604 pages memorized'});
+  for(var j=1;j<=30;j++){
+    var a=j===1?1:2+20*(j-1),b=j===30?TOTAL:2+20*j-1,cells=el('div',{'class':'cells'});
+    for(var p=a;p<=b;p++){(function(p){var cl='c'+(S.memorized.indexOf(p)>=0?' m':'')+((!d.done&&p>=d.pages[0]&&p<=d.pages[1])?' t':'');
+      var cs=el('span',{'class':cl,title:'Page '+p});cs.onclick=function(){openMushaf(p)};cells.append(cs)})(p)}
+    var jl=el('button',{type:'button','class':'jl','aria-label':'Open the first page of Juz '+j},'Juz '+j);(function(a){jl.onclick=function(){openMushaf(a)}})(a);
+    map.append(el('div',{'class':'mr'},jl,cells))}
+  app.append(el('section',{'class':'card'},el('h2',{},'Page map'),el('p',{'class':'sub'},'Tap a square or a juz to open that page in the mushaf.'),
+    el('div',{'class':'legend'},el('span',{},el('i',{style:'background:var(--accent)'}),'Memorized'),el('span',{},el('i',{style:'background:var(--warn)'}),'Today'),el('span',{},el('i',{style:'background:var(--line)'}),'Not yet')),map));
+  var set=el('details',{'class':'card set'},el('summary',{},'Settings'));
+  set.open=settingsOpen;set.addEventListener('toggle',function(){settingsOpen=set.open});
+  var nxt=el('input',{id:'f-next',type:'number',min:'1',max:String(TOTAL),value:String(Math.min(S.current,TOTAL))});
+  nxt.onchange=function(){var v=Math.max(1,Math.min(TOTAL,parseInt(nxt.value,10)||1));S.current=v;if(!d.done){d.pages=[v,Math.min(TOTAL,v+S.ppd-1)];d.read=[];d.recite=[]}save()};
+  var ppd=el('select',{id:'f-ppd'},el('option',{value:'1'},'1 page'),el('option',{value:'2'},'2 pages'));ppd.value=String(S.ppd);
+  ppd.onchange=function(){S.ppd=+ppd.value;if(!d.done){d.pages=[d.pages[0],Math.min(TOTAL,d.pages[0]+S.ppd-1)];d.read=[];d.recite=[]}save()};
+  var rd=el('select',{id:'f-rest'},DAYS.map(function(n,i){return el('option',{value:String(i)},n)}));rd.value=String(S.rest);
+  rd.onchange=function(){S.rest=+rd.value;save()};
+  var lock=el('select',{id:'f-lock'},el('option',{value:'1'},'Locked, in order'),el('option',{value:'0'},'Free, any page'));lock.value=S.lock?'1':'0';
+  lock.onchange=function(){S.lock=lock.value==='1';save()};
+  set.append(el('div',{'class':'fields'},
+    el('label',{'for':'f-next'},'Next page to memorize',nxt),
+    el('label',{'for':'f-ppd'},'Pages per day',ppd),
+    el('label',{'for':'f-rest'},'Rest day (revision only)',rd),
+    el('label',{'for':'f-lock'},'Page order',lock)));
+  var fi=el('input',{type:'file',accept:'application/json,.json',style:'display:none','aria-label':'Restore backup file'});
+  fi.onchange=function(){if(fi.files&&fi.files[0])importData(fi.files[0])};
+  set.append(el('p',{'class':'sub',style:'margin:12px 0 6px'},'Your progress is stored on this phone. Download a backup now and then.'),
+    el('div',{'class':'row'},btn('Download backup','small',exportData),el('label',{'class':'btn small'},'Restore backup',fi)));
+  app.append(set);
+}
+
+function render(){
+  var app=document.getElementById('app');app.textContent='';
+  document.getElementById('date').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  showStatus();
+  if(notice)app.append(el('section',{'class':'card due',role:'alert'},el('p',{style:'margin:0'},notice),btn('Dismiss','small',function(){notice=null;render()})));
+  if(deferredInstall)app.append(el('section',{'class':'card'},el('h3',{},'Install this app'),el('p',{'class':'sub'},'Add it to your home screen so it opens like an app and works offline.'),btn('Install','primary',function(){var p=deferredInstall;deferredInstall=null;try{p.prompt()}catch(e){}render()})));
+  var tabs=document.getElementById('tabs');tabs.textContent='';
+  TABS.forEach(function(t){var b=el('button',{type:'button','class':'tab',role:'tab','aria-selected':view===t[0]?'true':'false'},t[1]);b.onclick=function(){
+      var dd=today();
+      if(t[0]==='practice'&&view==='mushaf'&&jumped&&!S.lock&&rp!=null&&rp!==dd.pages[0]){jumped=false;requestSwitch(rp);return}
+      go(t[0])};tabs.append(b)});
+  var d=today();
+  if(view==='practice')viewPractice(app,d);else if(view==='mushaf')viewMushaf(app,d);else if(view==='progress')viewProgress(app,d);else viewTodo(app,d);
+}
+
+/* ---------- load ---------- */
+try{var l=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY);if(l)S=Object.assign(dflt(),JSON.parse(l))}catch(e){}
+migrate();
+var h=(location.hash||'').replace('#','');if(TABS.some(function(t){return t[0]===h}))view=h;
+window.addEventListener('hashchange',function(){var x=(location.hash||'').replace('#','');if(x!==view&&TABS.some(function(t){return t[0]===x})){view=x;render()}});
+render();
+
+fetch('pages.json').then(function(r){return r.json()}).then(function(j){PG=j;render()}).catch(function(){dataErr=true;render()});
+fetch('quran.json').then(function(r){return r.json()}).then(function(j){QD=j;render()}).catch(function(){dataErr=true;render()});
+
+var deferredInstall=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;render()});
+window.addEventListener('appinstalled',function(){deferredInstall=null;render()});
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+})();
+</script>
+</body>
+</html>
