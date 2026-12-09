@@ -30,8 +30,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .top h1{font-size:30px;line-height:1.1}
 .date{color:var(--muted)}
 .save{font-size:13px;color:var(--muted)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-.tab{background:none;border:0;border-bottom:3px solid transparent;padding:12px 4px;min-height:48px;font-weight:600;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{font-size:15px;background:none;border:0;border-bottom:3px solid transparent;padding:12px 4px;min-height:48px;font-weight:600;color:var(--muted)}
 .tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 </style>
 <main class="wrap">
@@ -138,6 +138,8 @@ details.set summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;
 .report h3{font-size:20px}
 .issues{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .aw{font-family:var(--display);font-size:1.25em}
+.btn[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.ask-ta{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 .num{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.7em;border:1.5px solid var(--accent);color:var(--accent);border-radius:50%;font-size:.55em;margin:0 .35em;vertical-align:.25em;line-height:1}
 </style>
 
@@ -145,7 +147,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;
 (function(){
 var TOTAL=604, KEY='hifz-v2', OLDKEY='hifz-v1';
 var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-var TABS=[['todo','To-do'],['practice','Practice'],['mushaf','Mushaf'],['progress','Progress']];
+var TABS=[['todo','To-do'],['practice','Practice'],['mushaf','Mushaf'],['progress','Progress'],['ask','Ask']];
 function dflt(){return {current:2,ppd:1,rest:5,memorized:[],days:{},lastWeekly:null,lastMonthly:null,todos:[],fs:30,lock:true,ver:0}}
 /* one-time: start from Al-Baqarah (page 2) when nothing is memorized yet */
 function migrate(){
@@ -521,9 +523,57 @@ function voiceBottom(vres){
           ul.append(li)});
         rep.append(ul)}}
     rep.append(el('p',{'class':'sub'},'The microphone can mishear words, so a flagged word is not always a mistake.'),
-      btn('Try again','small',function(){vrReset();render()}));
+      btn('Try again','small',function(){vrReset();render()}),vres.issues.length?btn('Ask Claude about these','small',function(){askPage=rp;askMode='mistakes';go('ask')}):null);
     box.append(rep)}
   return box}
+
+/* ---------- ask Claude ---------- */
+var askMode='page', askText='', askPage=null;
+function pageRef(p){
+  if(!PG||!QD)return 'mushaf page '+p;
+  return PG[p-1].map(function(g){return sname(g[0])+' '+g[0]+':'+g[1]+(g[2]>g[1]?'–'+g[2]:'')}).join(', ')+' (mushaf page '+p+')'}
+function askIssues(p){return (vr.res&&vr.res.page===p&&vr.res.issues)?vr.res.issues:[]}
+function askMessage(){
+  var p=askPage,ref=pageRef(p);
+  if(askMode==='page')return 'Please explain the meaning of '+ref+' in the Quran, based on classical tafsir. Keep it short and clear, and say which tafsir you rely on.';
+  if(askMode==='memorize')return 'I am memorizing '+ref+'. Give me practical tips: how the ayahs connect in meaning and wording, and similar ayahs elsewhere that I could mix up.';
+  if(askMode==='mistakes'){
+    var lines=askIssues(p).slice(0,12).map(function(x){return 'ayah '+x.a+': '+x.t+(x.st==='wrong'?' (I said '+x.said+')':(x.st==='miss'?' (skipped)':' (not reached)'))});
+    return 'I recited '+ref+' and my memorization app flagged these words: '+(lines.length?lines.join('; '):'(none yet)')+'. The microphone may have misheard me. Which of these are easy to confuse, and how can I fix them?'}
+  if(askMode==='other')return 'About my Quran memorization practice, '+ref+': '+(askText||'(write your question here)');
+  return 'Please change my Hifz Daily Practice web app. It is at https://abdurahmanh97-create.github.io/hifz/ and its source is in the GitHub repository abdurahmanh97-create/hifz. Requested change: '+(askText||'(describe the change)')+' [Tab: '+view+'. Browser: '+navigator.userAgent.slice(0,80)+']'}
+function askUrl(){return 'https://claude.ai/new?q='+encodeURIComponent(askMessage())}
+function viewAsk(app,d){
+  if(askPage==null)askPage=Math.min(rp!=null?rp:d.pages[0],TOTAL);
+  var hasIss=askIssues(askPage).length>0;
+  if(askMode==='mistakes'&&!hasIss)askMode='page';
+  var card=el('section',{'class':'card','aria-labelledby':'h-ask'},el('h2',{id:'h-ask'},'Ask Claude'),
+    el('p',{'class':'sub'},'Choose what you need. The app writes the message and opens Claude with it ready. Nothing is sent until you press send in Claude.'));
+  var modes=[['page','Explain this page'],['memorize','Memorization tips'],['mistakes','My mistakes'],['other','Another question'],['change','Change the app']];
+  var grp=el('div',{'class':'row',role:'group','aria-label':'What to ask'});
+  modes.forEach(function(m){
+    var b=el('button',{type:'button','class':'btn small','aria-pressed':askMode===m[0]?'true':'false'},m[1]);
+    if(m[0]==='mistakes'&&!hasIss){b.disabled=true;b.title='Recite a page by voice first'}
+    b.onclick=function(){askMode=m[0];render()};grp.append(b)});
+  card.append(grp);
+  if(askMode!=='change'){
+    var pin=el('input',{id:'ask-page',type:'number',min:'1',max:String(TOTAL),value:String(askPage)});
+    pin.onchange=function(){askPage=Math.max(1,Math.min(TOTAL,parseInt(pin.value,10)||1));render()};
+    card.append(el('div',{'class':'fields'},el('label',{'for':'ask-page'},'Mushaf page',pin)),el('p',{'class':'sub'},pageRef(askPage)))}
+  var pv=el('textarea',{id:'ask-preview','class':'ask-ta',rows:'5',readonly:'readonly','aria-label':'Message that will open in Claude'});
+  var link=el('a',{'class':'btn primary',target:'_blank',rel:'noopener'},'Open in Claude');
+  function refresh(){pv.value=askMessage();link.href=askUrl()}
+  if(askMode==='other'||askMode==='change'){
+    var ta=el('textarea',{id:'ask-text','class':'ask-ta',rows:'3',placeholder:askMode==='change'?'What should change? For example: make the text bigger, add a reminder, fix a button.':'Type your question'});
+    ta.value=askText;ta.oninput=function(){askText=ta.value;refresh()};
+    card.append(el('label',{'for':'ask-text','class':'sub'},askMode==='change'?'Your requested change':'Your question'),ta)}
+  card.append(el('label',{'for':'ask-preview','class':'sub'},'Message'),pv);
+  refresh();
+  card.append(el('div',{'class':'row'},link,btn('Copy message','',function(){
+    var t=askMessage();
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject(new Error('no clipboard'))).then(function(){notice='Message copied.';render()},function(){pv.focus();pv.select();notice='Select the message above and copy it.';render()})})));
+  if(askMode==='change')card.append(el('p',{'class':'sub'},'To apply a change to this app, send the message to Claude in the chat where you built it. A new chat without access to the app’s files can only discuss the change.'));
+  app.append(card)}
 
 function viewMushaf(app,d){
   if(rp==null)rp=Math.min(d.pages[0],TOTAL);
@@ -543,7 +593,7 @@ function viewMushaf(app,d){
   var isToday=PG&&rp>=d.pages[0]&&rp<=d.pages[1]&&!d.done,lay=layout(d);
   var st=S.memorized.indexOf(rp)>=0?' Memorized.':(isToday?' Today’s page: read '+d.read.length+' of '+lay.n+', recited '+d.recite.length+' of '+lay.n+'.':' Today’s practice page is '+d.pages[0]+'.');
   card.append(el('div',{'class':'rd-info'},'Page '+rp+' of '+TOTAL+(info?'. '+info:'')+'.'+st));
-  card.append(el('div',{'class':'links'},btn(isToday?'Mark ayahs in practice':(S.lock?'Go to practice':'Practice this page'),'small',function(){if(isToday||S.lock)go('practice');else requestSwitch(rp)}),btn('To-do list','small',function(){go('todo')}),btn('Progress map','small',function(){go('progress')})));
+  card.append(el('div',{'class':'links'},btn(isToday?'Mark ayahs in practice':(S.lock?'Go to practice':'Practice this page'),'small',function(){if(isToday||S.lock)go('practice');else requestSwitch(rp)}),btn('To-do list','small',function(){go('todo')}),btn('Progress map','small',function(){go('progress')}),btn('Ask Claude','small',function(){askPage=rp;if(askMode==='mistakes'&&!askIssues(rp).length)askMode='page';go('ask')})));
   card.append(el('div',{'class':'row'},
     el('button',{type:'button','class':'btn small','aria-pressed':cover?'true':'false'},cover?'Show text':'Cover text to test myself'),
     btn('A−','small',function(){S.fs=Math.max(22,S.fs-2);save()},{'aria-label':'Smaller text'}),
@@ -630,7 +680,7 @@ function render(){
       if(t[0]==='practice'&&view==='mushaf'&&jumped&&!S.lock&&rp!=null&&rp!==dd.pages[0]){jumped=false;requestSwitch(rp);return}
       go(t[0])};tabs.append(b)});
   var d=today();
-  if(view==='practice')viewPractice(app,d);else if(view==='mushaf')viewMushaf(app,d);else if(view==='progress')viewProgress(app,d);else viewTodo(app,d);
+  if(view==='practice')viewPractice(app,d);else if(view==='mushaf')viewMushaf(app,d);else if(view==='progress')viewProgress(app,d);else if(view==='ask')viewAsk(app,d);else viewTodo(app,d);
 }
 
 /* ---------- load ---------- */
