@@ -236,6 +236,9 @@ function finish(d){
   d.done=true;d.doneAt=Date.now();
   span(d.pages[0],d.pages[1]).forEach(function(p){if(S.memorized.indexOf(p)<0)S.memorized.push(p)});
   S.current=d.pages[1]+1;save()}
+function startNext(d){
+  if(!d.done||S.current>TOTAL)return;
+  d.prev=(d.prev||[]).concat([d.pages.slice()]);doSwitch(S.current)}
 function reopen(d){
   d.done=false;S.memorized=S.memorized.filter(function(p){return p<d.pages[0]||p>d.pages[1]});
   S.current=d.pages[0];save()}
@@ -272,7 +275,7 @@ function statsRow(){
     el('div',{'class':'stat'},el('b',{},(S.memorized.length/TOTAL*100).toFixed(1)+'%'),el('span',{},'of the Quran')))}
 
 function revisionData(d){
-  var wk=[];Object.keys(S.days).forEach(function(k){var x=S.days[k];if(x.done&&since(k)<=6&&k!==key())wk=wk.concat(span(x.pages[0],x.pages[1]))});
+  var wk=[];Object.keys(S.days).forEach(function(k){var x=S.days[k];if(since(k)<=6&&k!==key()){(x.prev||[]).forEach(function(q){wk=wk.concat(span(q[0],q[1]))});if(x.done)wk=wk.concat(span(x.pages[0],x.pages[1]))}});
   var isRest=new Date().getDay()===S.rest;
   var wDue=wk.length>0&&(isRest||!S.lastWeekly||since(S.lastWeekly)>=7);
   var mDue=S.memorized.length>=5&&(!S.lastMonthly||since(S.lastMonthly)>=30);
@@ -295,9 +298,10 @@ function viewTodo(app,d){
   if(rv.last5.length)tasks.push({label:'Recite your last '+rv.last5.length+' pages',sub:'Pages '+ranges(rv.last5),on:!!d.last5,ts:d.last5,fn:function(){d.last5=d.last5?null:Date.now();save()},lk:'Test',lf:function(){openMushaf(rv.last5[0],true)}});
   if(newPage){
     var rem=remaining(d,rv);
-    tasks.push({label:'Complete '+pg.toLowerCase()+' and unlock the next page',sub:d.done?(S.current>TOTAL?'Done. You have finished the mushaf.':'Done. Page '+S.current+' opens tomorrow.'):(rem>0?rem+' item'+(rem===1?'':'s')+' above still to tick.':'Everything is ticked. Tap to complete.'),
+    tasks.push({label:'Complete '+pg.toLowerCase()+' and unlock the next page',sub:d.done?(S.current>TOTAL?'Done. You have finished the mushaf.':'Done. Page '+S.current+' is next. You can start it now.'):(rem>0?rem+' item'+(rem===1?'':'s')+' above still to tick.':'Everything is ticked. Tap to complete.'),
       on:d.done,ts:d.doneAt,fn:function(){if(d.done)return;var r=remaining(d,rv);if(r===0)finish(d);else{notice='Tick every item first: '+r+' left. The next page unlocks when today’s checklist is done.';render()}},lk:'Practice',lf:function(){go('practice')}});
   }
+  if(newPage&&d.done&&S.current<=TOTAL)tasks.push({label:'Start page '+S.current+' now',sub:'Optional. Learn more today.',on:false,fn:function(){startNext(d)}});
   if(rv.wDue)tasks.push({label:'Weekly review',sub:rv.wk.length?'Pages '+ranges(rv.wk):'Recite this week’s pages',on:S.lastWeekly===key(),fn:function(){S.lastWeekly=S.lastWeekly===key()?null:key();save()},lk:rv.wk.length?'Test':null,lf:function(){openMushaf(Math.min.apply(null,rv.wk),true)}});
   if(rv.mDue)tasks.push({label:'Monthly review',sub:'Pages '+ranges(S.memorized),on:S.lastMonthly===key(),fn:function(){S.lastMonthly=S.lastMonthly===key()?null:key();save()},lk:'Test',lf:function(){openMushaf(Math.min.apply(null,S.memorized),true)}});
   var custom=S.todos,done=tasks.filter(function(t){return t.on}).length,total=tasks.length;
@@ -343,8 +347,8 @@ function viewPractice(app,d){
   if(finished){
     newCard.append(el('div',{'class':'banner'},'You have reached the end of the mushaf. Keep revising so it stays firm.'));
   }else if(d.done){
-    newCard.append(el('div',{'class':'banner'},'Completed at '+tm(d.doneAt)+'. '+(S.current>TOTAL?'You have finished the mushaf.':'Page '+S.current+' opens tomorrow.')),
-      btn('Undo, I am not finished','small',function(){reopen(d)}));
+    newCard.append(el('div',{'class':'banner'},'Completed at '+tm(d.doneAt)+'. '+(S.current>TOTAL?'You have finished the mushaf.':'Page '+S.current+' is next. You can start it now.')),
+      btn('Undo, I am not finished','small',function(){reopen(d)}),S.current<=TOTAL?btn('Start page '+S.current+' now','primary',function(){startNext(d)}):null);
   }else if(!PG){
     newCard.append(el('p',{'class':'sub'},dataErr?'The mushaf data did not load. Reload the page.':'Loading the mushaf data…'));
   }else{
@@ -385,7 +389,7 @@ function viewPractice(app,d){
     var rem=remaining(d,rv);
     var cb=btn(d.done?'Page completed':'Complete '+pg.toLowerCase()+' and unlock the next page','primary',function(){finish(d)});
     cb.disabled=d.done||rem>0;
-    rev.append(cb,el('p',{'class':'sub'},d.done?(S.current>TOTAL?'You have finished the mushaf.':'Page '+S.current+' opens tomorrow.'):(rem>0?rem+' item'+(rem===1?'':'s')+' left to tick: listening, reading, reciting, the four sittings, bedtime'+(rv.last5.length?' and the last pages':'')+'.':'Everything is ticked.')))}
+    rev.append(cb,el('p',{'class':'sub'},d.done?(S.current>TOTAL?'You have finished the mushaf.':'Page '+S.current+' is next. You can start it now.'):(rem>0?rem+' item'+(rem===1?'':'s')+' left to tick: listening, reading, reciting, the four sittings, bedtime'+(rv.last5.length?' and the last pages':'')+'.':'Everything is ticked.')))}
   app.append(rev);
   if(rv.wDue&&S.lastWeekly!==key())app.append(reviewCard('Weekly review','Recite this week’s pages without looking: '+ranges(rv.wk)+'.',S.lastWeekly,function(){S.lastWeekly=key();save()}));
   if(rv.mDue&&S.lastMonthly!==key())app.append(reviewCard('Monthly review','Recite everything you have memorized, oldest first: pages '+ranges(S.memorized)+'.',S.lastMonthly,function(){S.lastMonthly=key();save()}));

@@ -1,4 +1,4 @@
-const CACHE='hifz-v2';
+const CACHE='hifz-v3';
 const FILES=['./','index.html','quran.json','pages.json','manifest.webmanifest','fonts.css',
  'amiri-arabic-400-normal.woff2','amiri-arabic-700-normal.woff2','amiri-latin-400-normal.woff2','amiri-latin-700-normal.woff2',
  'source-sans-3-latin-400-normal.woff2','source-sans-3-latin-600-normal.woff2','source-sans-3-latin-700-normal.woff2',
